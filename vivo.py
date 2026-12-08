@@ -108,7 +108,6 @@ document.getElementById('btn').onclick = function(){
   .then(function(stream){
     vid.srcObject = stream;
     vid.style.transform = 'scaleX(-1)';
-    overlay.style.transform = 'scaleX(-1)';
     status.textContent = 'Camera ligada. Reconhecendo...';
     rodando = true;
     setTimeout(ciclo, 500);
@@ -144,8 +143,9 @@ function desenhar(d){
   d.rostos.forEach(function(r){
     ctx.strokeStyle = (r.nome === 'Desconhecido') ? '#fa0' : '#0f0';
     ctx.fillStyle = ctx.strokeStyle;
-    ctx.strokeRect(r.x*sx, r.y*sy, r.w*sx, r.h*sy);
-    ctx.fillText(r.nome + ' ' + r.nota, r.x*sx, Math.max(16, r.y*sy - 6));
+    var mx = overlay.width - (r.x + r.w) * sx;
+    ctx.strokeRect(mx, r.y*sy, r.w*sx, r.h*sy);
+    ctx.fillText(r.nome + ' ' + r.nota, mx, Math.max(16, r.y*sy - 6));
   });
   if(d.rostos.length > 0){
     status.textContent = d.rostos.map(function(r){ return r.nome; }).join(', ');
