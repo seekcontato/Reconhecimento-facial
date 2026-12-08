@@ -1,0 +1,11 @@
+# Modelos ONNX (baixados por baixar_modelos.py — ~37 MB)
+modelos/*.onnx
+
+# Embeddings de rostos cadastrados (dados biometricos — nunca subir!)
+rostos/*.npy
+
+# Fotos temporarias e caches
+captura.jpg
+temp_cadastro.jpg
+__pycache__/
+*.pyc
