@@ -142,8 +142,8 @@ document.getElementById('btnVirar').onclick = function(){
 function ciclo(){
   if(!rodando) return;
   if(vid.videoWidth > 0){
-    var W = 480;
-    var H = Math.round(480 * vid.videoHeight / vid.videoWidth);
+    var W = 320;
+    var H = Math.round(W * vid.videoHeight / vid.videoWidth);
     cap.width = W; cap.height = H;
     cap.getContext('2d').drawImage(vid, 0, 0, W, H);
     cap.toBlob(function(blob){
@@ -160,7 +160,7 @@ function ciclo(){
         setTimeout(ciclo, 0);
       })
       .catch(function(){ setTimeout(ciclo, 500); });
-    }, 'image/jpeg', 0.7);
+    }, 'image/jpeg', 0.55);
   } else {
     setTimeout(ciclo, 300);
   }
@@ -243,7 +243,7 @@ def main():
                     rostos = reconhecer_todos(rec, banco, frame)
                     if det_obj is not None:
                         estado_obj["vez"] += 1
-                        if estado_obj["vez"] % 2 == 1:
+                        if estado_obj["vez"] % 4 == 1:
                             estado_obj["cache"] = det_obj.detectar(frame)
                         objetos = estado_obj["cache"]
             corpo = json.dumps({"rostos": rostos, "objetos": objetos,
