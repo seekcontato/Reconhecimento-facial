@@ -28,6 +28,7 @@ Opcoes:
 import argparse
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import numpy as np
@@ -211,8 +212,24 @@ def main():
             print("Objetos ativados (YOLOv8n, caixas azuis).")
         except Exception as e:
             print("Aviso: sem deteccao de objetos (" + str(e) + ")")
-    estado_obj = {"vez": 0, "cache": []}
     trava = threading.Lock()
+    if det_obj is not None:
+        ultimo = {"frame": None, "objetos": []}
+
+        def laco_objetos():
+            visto = None
+            while True:
+                frame = ultimo["frame"]
+                if frame is None or frame is visto:
+                    time.sleep(0.05)
+                    continue
+                visto = frame
+                try:
+                    ultimo["objetos"] = det_obj.detectar(frame)
+                except Exception:
+                    pass
+
+        threading.Thread(target=laco_objetos, daemon=True).start()
     cv2 = rec.cv2
 
     class Handler(BaseHTTPRequestHandler):
@@ -241,11 +258,9 @@ def main():
                 altura, largura = frame.shape[:2]
                 with trava:
                     rostos = reconhecer_todos(rec, banco, frame)
-                    if det_obj is not None:
-                        estado_obj["vez"] += 1
-                        if estado_obj["vez"] % 4 == 1:
-                            estado_obj["cache"] = det_obj.detectar(frame)
-                        objetos = estado_obj["cache"]
+                if det_obj is not None:
+                    ultimo["frame"] = frame
+                    objetos = ultimo["objetos"]
             corpo = json.dumps({"rostos": rostos, "objetos": objetos,
                                 "largura": largura,
                                 "altura": altura}).encode()
