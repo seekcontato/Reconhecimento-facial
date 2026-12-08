@@ -18,7 +18,7 @@ Uso:
     3) Toque em "Iniciar camera" e permita o acesso a camera
 
     Alem dos rostos (caixa verde), objetos em geral aparecem em caixas
-    azuis (YOLO11m); o modelo de objetos (~81 MB) baixa sozinho na
+    azuis (YOLO11x); o modelo de objetos (~228 MB) baixa sozinho na
     primeira execucao.
 
 Opcoes:
@@ -209,7 +209,7 @@ def main():
     if DetectorObjetos is not None:
         try:
             det_obj = DetectorObjetos()
-            print("Objetos ativados (YOLO11m, caixas azuis).")
+            print("Objetos ativados (YOLO11x, caixas azuis).")
         except Exception as e:
             print("Aviso: sem deteccao de objetos (" + str(e) + ")")
     trava = threading.Lock()

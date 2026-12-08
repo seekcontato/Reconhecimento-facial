@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-objetos.py — Deteccao de objetos em geral (YOLO11m, classes COCO)
+objetos.py — Deteccao de objetos em geral (YOLO11x, classes COCO)
 
 Detecta umas 80 categorias: pessoa, cachorro, gato, carro, cadeira,
 celular, garrafa, livro... (animais vem junto no pacote COCO).
 Os rotulos sao devolvidos em portugues.
 
-Modelo: YOLO11m — escolhido apos testar YOLOv8n, YOLOv8s e YOLOv8m:
-foi o mais preciso dos quatro (mesmas categorias). O arquivo
-(objetos_yolo11m.onnx, ~81 MB) e baixado automaticamente na
+Modelo: YOLO11x — o MAIS PESADO e capaz da linha YOLO (57 milhoes de
+parametros, topo do benchmark COCO). Escolha do Sergio: capacidade
+maxima, sem se importar com peso/velocidade. O arquivo
+(objetos_yolo11x.onnx, ~228 MB) e baixado automaticamente na
 primeira vez, pra pasta modelos/.
 """
 import os
@@ -18,7 +19,7 @@ import cv2
 import numpy as np
 
 _URLS = [
-    "https://huggingface.co/sdrangel/object_detection/resolve/main/yolo11m.onnx",
+    "https://huggingface.co/sdrangel/object_detection/resolve/main/yolo11x.onnx",
     "https://huggingface.co/sdrangel/object_detection/resolve/main/yolo11l.onnx",
 ]
 
@@ -45,7 +46,7 @@ LIMIAR_OBJ = 0.35
 
 def _baixar(destino):
     os.makedirs(os.path.dirname(destino), exist_ok=True)
-    print("Baixando o modelo de objetos (YOLO11m, ~81 MB)...")
+    print("Baixando o modelo de objetos (YOLO11x, ~228 MB)...")
     for url in _URLS:
         try:
             req = urllib.request.Request(
@@ -67,7 +68,7 @@ class DetectorObjetos:
         if caminho is None:
             base = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "modelos")
-            caminho = os.path.join(base, "objetos_yolo11m.onnx")
+            caminho = os.path.join(base, "objetos_yolo11x.onnx")
         if not os.path.exists(caminho):
             _baixar(caminho)
         self.net = cv2.dnn.readNetFromONNX(caminho)
