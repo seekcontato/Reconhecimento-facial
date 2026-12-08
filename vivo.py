@@ -17,6 +17,10 @@ Uso:
     2) Abra http://127.0.0.1:5000 no navegador do celular
     3) Toque em "Iniciar camera" e permita o acesso a camera
 
+    Alem dos rostos (caixa verde), objetos em geral aparecem em caixas
+    azuis (YOLOv8n); o modelo de objetos (~13 MB) baixa sozinho na
+    primeira execucao.
+
 Opcoes:
     --porta   porta da pagina (padrao: 5000)
     --limiar  limiar de cosseno do SFace (padrao: o de rosto.py)
@@ -29,6 +33,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 
 from rosto import Reconhecedor, LIMIAR_PADRAO
+
+try:
+    from objetos import DetectorObjetos
+except Exception:
+    DetectorObjetos = None
 
 
 class Banco:
@@ -147,6 +156,12 @@ function desenhar(d){
     ctx.strokeRect(mx, r.y*sy, r.w*sx, r.h*sy);
     ctx.fillText(r.nome + ' ' + r.nota, mx, Math.max(16, r.y*sy - 6));
   });
+  (d.objetos || []).forEach(function(r){
+    ctx.strokeStyle = '#0af'; ctx.fillStyle = '#0af';
+    var mx2 = overlay.width - (r.x + r.w) * sx;
+    ctx.strokeRect(mx2, r.y*sy, r.w*sx, r.h*sy);
+    ctx.fillText(r.rotulo + ' ' + r.nota, mx2, Math.max(16, r.y*sy - 6));
+  });
   if(d.rostos.length > 0){
     status.textContent = d.rostos.map(function(r){ return r.nome; }).join(', ');
   }
@@ -165,6 +180,13 @@ def main():
     banco = Banco(rec)
     if not banco.itens:
         print("Aviso: nenhum rosto cadastrado. Rode antes: python rosto.py cadastrar <nome>")
+    det_obj = None
+    if DetectorObjetos is not None:
+        try:
+            det_obj = DetectorObjetos()
+            print("Objetos ativados (YOLOv8n, caixas azuis).")
+        except Exception as e:
+            print("Aviso: sem deteccao de objetos (" + str(e) + ")")
     trava = threading.Lock()
     cv2 = rec.cv2
 
@@ -189,11 +211,15 @@ def main():
             frame = cv2.imdecode(np.frombuffer(dados, np.uint8),
                                  cv2.IMREAD_COLOR)
             rostos, largura, altura = [], 0, 0
+            objetos = []
             if frame is not None:
                 altura, largura = frame.shape[:2]
                 with trava:
                     rostos = reconhecer_todos(rec, banco, frame)
-            corpo = json.dumps({"rostos": rostos, "largura": largura,
+                    if det_obj is not None:
+                        objetos = det_obj.detectar(frame)
+            corpo = json.dumps({"rostos": rostos, "objetos": objetos,
+                                "largura": largura,
                                 "altura": altura}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
