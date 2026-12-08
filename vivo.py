@@ -101,6 +101,7 @@ PAGINA = """<!DOCTYPE html>
 <button id="btn">Iniciar camera</button>
 <button id="btnVirar">Virar camera</button>
 <div id="status">Toque no botao e permita a camera.</div>
+<div id="fps"></div>
 <div id="caixa">
   <video id="vid" autoplay playsinline muted></video>
   <canvas id="overlay"></canvas>
@@ -112,6 +113,8 @@ var overlay = document.getElementById('overlay');
 var cap = document.getElementById('cap');
 var status = document.getElementById('status');
 var rodando = false;
+var feitos = 0;
+var ultimo = Date.now();
 var modoAtual = 'user';
 var streamAtual = null;
 
@@ -146,7 +149,16 @@ function ciclo(){
     cap.toBlob(function(blob){
       fetch('/frame', {method:'POST', body: blob})
       .then(function(r){ return r.json(); })
-      .then(function(d){ desenhar(d); setTimeout(ciclo, 150); })
+      .then(function(d){
+        desenhar(d);
+        feitos++;
+        var agora = Date.now();
+        if(agora - ultimo >= 1000){
+          document.getElementById('fps').textContent = feitos + ' frames/s';
+          feitos = 0; ultimo = agora;
+        }
+        setTimeout(ciclo, 0);
+      })
       .catch(function(){ setTimeout(ciclo, 500); });
     }, 'image/jpeg', 0.7);
   } else {
@@ -199,6 +211,7 @@ def main():
             print("Objetos ativados (YOLOv8n, caixas azuis).")
         except Exception as e:
             print("Aviso: sem deteccao de objetos (" + str(e) + ")")
+    estado_obj = {"vez": 0, "cache": []}
     trava = threading.Lock()
     cv2 = rec.cv2
 
@@ -229,7 +242,10 @@ def main():
                 with trava:
                     rostos = reconhecer_todos(rec, banco, frame)
                     if det_obj is not None:
-                        objetos = det_obj.detectar(frame)
+                        estado_obj["vez"] += 1
+                        if estado_obj["vez"] % 2 == 1:
+                            estado_obj["cache"] = det_obj.detectar(frame)
+                        objetos = estado_obj["cache"]
             corpo = json.dumps({"rostos": rostos, "objetos": objetos,
                                 "largura": largura,
                                 "altura": altura}).encode()
