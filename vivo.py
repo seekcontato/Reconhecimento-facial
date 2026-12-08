@@ -99,6 +99,7 @@ PAGINA = """<!DOCTYPE html>
 <body>
 <h3>Reconhecimento facial ao vivo</h3>
 <button id="btn">Iniciar camera</button>
+<button id="btnVirar">Virar camera</button>
 <div id="status">Toque no botao e permita a camera.</div>
 <div id="caixa">
   <video id="vid" autoplay playsinline muted></video>
@@ -111,17 +112,28 @@ var overlay = document.getElementById('overlay');
 var cap = document.getElementById('cap');
 var status = document.getElementById('status');
 var rodando = false;
+var modoAtual = 'user';
+var streamAtual = null;
 
-document.getElementById('btn').onclick = function(){
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:false})
+function iniciar(modo){
+  modoAtual = modo;
+  if(streamAtual){
+    streamAtual.getTracks().forEach(function(t){ t.stop(); });
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode: modo}, audio:false})
   .then(function(stream){
+    streamAtual = stream;
     vid.srcObject = stream;
-    vid.style.transform = 'scaleX(-1)';
-    status.textContent = 'Camera ligada. Reconhecendo...';
-    rodando = true;
-    setTimeout(ciclo, 500);
+    vid.style.transform = (modo === 'user') ? 'scaleX(-1)' : 'none';
+    status.textContent = 'Camera ' + (modo === 'user' ? 'frontal' : 'traseira') + '. Reconhecendo...';
+    if(!rodando){ rodando = true; setTimeout(ciclo, 500); }
   })
   .catch(function(e){ status.textContent = 'Erro na camera: ' + e.message; });
+}
+
+document.getElementById('btn').onclick = function(){ iniciar(modoAtual); };
+document.getElementById('btnVirar').onclick = function(){
+  iniciar(modoAtual === 'user' ? 'environment' : 'user');
 };
 
 function ciclo(){
@@ -152,13 +164,13 @@ function desenhar(d){
   d.rostos.forEach(function(r){
     ctx.strokeStyle = (r.nome === 'Desconhecido') ? '#fa0' : '#0f0';
     ctx.fillStyle = ctx.strokeStyle;
-    var mx = overlay.width - (r.x + r.w) * sx;
+    var mx = (modoAtual === 'user') ? overlay.width - (r.x + r.w) * sx : r.x * sx;
     ctx.strokeRect(mx, r.y*sy, r.w*sx, r.h*sy);
     ctx.fillText(r.nome + ' ' + r.nota, mx, Math.max(16, r.y*sy - 6));
   });
   (d.objetos || []).forEach(function(r){
     ctx.strokeStyle = '#0af'; ctx.fillStyle = '#0af';
-    var mx2 = overlay.width - (r.x + r.w) * sx;
+    var mx2 = (modoAtual === 'user') ? overlay.width - (r.x + r.w) * sx : r.x * sx;
     ctx.strokeRect(mx2, r.y*sy, r.w*sx, r.h*sy);
     ctx.fillText(r.rotulo + ' ' + r.nota, mx2, Math.max(16, r.y*sy - 6));
   });
